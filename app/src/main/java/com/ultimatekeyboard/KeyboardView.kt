@@ -37,9 +37,8 @@ class KeyboardView(context: Context) : View(context) {
         textPaint.color = Color.WHITE
         textPaint.textSize = 40f
         textPaint.textAlign = Paint.Align.CENTER
-
-        // بناء اللوحة الافتراضية (إنجليزي)
-        buildLayout("en", false)
+        
+        // ملاحظة: تم إزالة استدعاء buildLayout من هنا لأن الأبعاد (العرض والارتفاع) لم تُحسب بعد
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -60,11 +59,19 @@ class KeyboardView(context: Context) : View(context) {
             canvas.drawText(key.label, key.rect.centerX(), textVerticalCenter, textPaint)
         }
     }
-        // دالة تحدد ارتفاع اللوحة على الشاشة
+
+    // دالة تحدد ارتفاع اللوحة على الشاشة
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = (resources.displayMetrics.heightPixels * 0.35).toInt() // تأخذ 35% من الشاشة
         setMeasuredDimension(width, height)
+    }
+
+    // هذه الدالة تعمل تلقائياً بمجرد أن يعرف النظام حجم اللوحة الفعلي على الشاشة
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        // الآن لدينا العرض والارتفاع الحقيقيين، يمكننا رسم الأزرار
+        buildLayout(currentLang, isShift)
     }
 
     // دالة بناء وتوزيع الأزرار بناءً على اللغة
@@ -72,6 +79,10 @@ class KeyboardView(context: Context) : View(context) {
         keysList = emptyList()
         val w = width.toFloat()
         val h = height.toFloat()
+        
+        // لمنع حدوث خطأ إذا تم استدعاء الدالة قبل تجهيز الأبعاد
+        if (w == 0f || h == 0f) return 
+
         val keyGap = 6f // المسافة بين الأزرار
         
         // مصفوفات الحروف
@@ -91,21 +102,17 @@ class KeyboardView(context: Context) : View(context) {
         for (row in 0 until 4) {
             val keysInRow = when(row) {
                 0 -> 10 // الصف الأول: 10 أزرار
-                1 -> 9  // الصف الثاني: 9 أزرار (سنقوم بتوسيطها)
+                1 -> 9  // الصف الثاني: 9 أزرار
                 2 -> 9  // الصف الثالث: 9 أزرار
                 else -> 4 // الصف الرابع: 4 أزرار (مسافة، إدخال، إلخ)
             }
 
             val rowHeight = h / 4
-            // حساب عرض الزر (إذا كان الصف الرابع، نعطي الأزرار مساحات مختلفة)
             var keyWidth = w / keysInRow
             var startX = 0f
 
             // توسيط الصف الثاني والثالث
-            if (row == 1) {
-                keyWidth = w / 9.5f
-                startX = keyWidth / 2
-            } else if (row == 2) {
+            if (row == 1 || row == 2) {
                 keyWidth = w / 9.5f
                 startX = keyWidth / 2
             } else if (row == 3) {
@@ -128,15 +135,13 @@ class KeyboardView(context: Context) : View(context) {
 
                 val rect = RectF(left, top, right, bottom)
                 
-                // إضافة الزر إلى القائمة (النص المعروض، والكود الذي سيرسل)
+                // إضافة الزر إلى القائمة
                 val code = if (char.length > 1) char else char
                 keysList = keysList + Key(char, code, rect)
                 
                 charIndex++
             }
         }
-        
-        // إذا كانت لغة عربية، نقوم بتعديل بسيط لتوسيط أزرار الصف الثالث
         invalidate() // إعادة رسم الشاشة
     }
 
@@ -158,9 +163,6 @@ class KeyboardView(context: Context) : View(context) {
                 if (key.rect.contains(x, y)) {
                     // إرسال إشارة بالزر المضغوط إلى الخدمة
                     listener?.onKey(key.code, key.label)
-                    
-                    // تأثير بصري بسيط عند الضغط (اختياري)
-                    invalidate()
                     break
                 }
             }
@@ -176,5 +178,4 @@ class KeyboardView(context: Context) : View(context) {
     fun setOnKeyListener(l: OnKeyListener) {
         listener = l
     }
-
-} // هذا القوس يغلق كلاس KeyboardView بالكامل
+}
