@@ -20,9 +20,11 @@ class KeyboardService : InputMethodService() {
         keyboardView = KeyboardView(this)
         
         // نضع مستمعاً للأزرار لكي نرسل ضغطات المستخدم إلى دالة المعالجة
-        keyboardView?.setOnKeyListener { keyCode, text -> 
-            handleKeyPress(keyCode, text)
-        }
+        keyboardView?.setOnKeyListener(object : KeyboardView.OnKeyListener {
+    override fun onKey(keyCode: String, text: String?) {
+        handleKeyPress(keyCode, text)
+    }
+})
         
         return keyboardView!!
     }
